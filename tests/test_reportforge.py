@@ -347,3 +347,66 @@ def test_python_module_entry(tmp_path):
     )
     assert proc.returncode == 0
     assert "<h1>Title</h1>" in out.read_text(encoding="utf-8")
+
+def test_build_blocks_file_alias(template_file, data_file, tmp_path, capsys):
+    import os
+    from pathlib import Path
+
+    source = Path(template_file)
+    before = source.read_bytes()
+    alias = tmp_path / "alias.md"
+    try:
+        os.link(source, alias)
+    except OSError as exc:
+        pytest.skip(f"Hard links not supported: {exc}")
+
+    assert main(["build", template_file, data_file, str(alias)]) == 1
+    assert "in place" in capsys.readouterr().err
+    assert source.read_bytes() == alias.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        ("name,count\nDesk,3,extra\n", "3 fields but the header has 2"),
+        ('name,count\n"Desk,3\n', "Invalid CSV"),
+    ],
+)
+def test_table_rejects_invalid_csv_without_touching_existing_output(
+    body, message, tmp_path, capsys
+):
+    source = tmp_path / "sample.csv"
+    source.write_text(body, encoding="utf-8")
+    output = tmp_path / "existing.md"
+    output.write_bytes(b"keep me")
+    assert main(["table", str(source), str(output)]) == 1
+    assert message in capsys.readouterr().err
+    assert output.read_bytes() == b"keep me"
+
+
+def test_table_preserves_literal_xlsx_cells_and_pads_short_rows(tmp_path):
+    from openpyxl import load_workbook
+
+    source = tmp_path / "sample.csv"
+    source.write_text("=Example,Code,Empty\n=Example,001\n#N/A,002\n", encoding="utf-8")
+    output = tmp_path / "literal.xlsx"
+    assert main(["table", str(source), str(output)]) == 0
+    workbook = load_workbook(output)
+    try:
+        sheet = workbook.active
+        for name, value in {"A1": "=Example", "A2": "=Example", "A3": "#N/A",
+                            "B2": "001", "B3": "002"}.items():
+            assert sheet[name].value == value
+            assert sheet[name].data_type == "s"
+        assert sheet["C2"].value is None
+    finally:
+        workbook.close()
+
+
+def test_write_error_is_plain_cli_error(tmp_path, capsys):
+    source = tmp_path / "hello.md"
+    source.write_text("# Hello", encoding="utf-8")
+    output = tmp_path / "missing-folder" / "report.html"
+    assert main(["convert", str(source), str(output)]) == 1
+    assert capsys.readouterr().err.startswith("error:")
+    assert not output.exists()

@@ -34,10 +34,21 @@ def read_json(path: str | Path) -> Any:
 
 def ensure_not_in_place(inputs: list[str | Path], output: str | Path) -> None:
     """Refuse to write output over any input path (never edit in place)."""
-    out = Path(output).resolve()
-    for item in inputs:
-        if Path(item).resolve() == out:
-            raise ReportForgeError(
-                f"Output path is the same as an input path: {output}. "
-                "ReportForge never edits files in place."
-            )
+    out = Path(output)
+    try:
+        resolved_out = out.resolve()
+        for item in inputs:
+            source = Path(item)
+            same = source.resolve() == resolved_out
+            if not same:
+                try:
+                    same = source.samefile(out)
+                except FileNotFoundError:
+                    pass  # A path that does not exist has no identity to compare.
+            if same:
+                raise ReportForgeError(
+                    f"Output refers to an input file: {output}. "
+                    "ReportForge never edits files in place."
+                )
+    except (OSError, RuntimeError) as exc:
+        raise ReportForgeError(f"Cannot check output path {output}: {exc}") from None

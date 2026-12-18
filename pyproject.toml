@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ReportForge"
-version = "1.0.0"
+version = "1.0.1"
 description = "Small, fast, CLI-first document and report generation engine: Markdown templates + JSON data and CSV tables in, finished MD/HTML/DOCX/PDF/XLSX documents out."
 readme = "README.md"
 requires-python = ">=3.10"
