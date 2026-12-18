@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ReportForge"
+version = "1.0.0"
+description = "Small, fast, CLI-first document and report generation engine: Markdown templates + JSON data and CSV tables in, finished MD/HTML/DOCX/PDF/XLSX documents out."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Sean Shaffer" }
+]
+keywords = ["cli", "report", "document", "markdown", "template", "docx", "pdf"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "python-docx>=1.1",
+    "openpyxl>=3.1",
+    "reportlab>=4.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+reportforge = "reportforge.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/SeanShaffer88/ReportForge"
+
+[tool.setuptools.packages.find]
+include = ["reportforge*"]
