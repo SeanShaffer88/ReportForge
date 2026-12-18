@@ -106,7 +106,11 @@ reportforge table people.csv people.md
 reportforge table people.csv people.html --title "Team"
 ```
 
-The first CSV row is the header. Output formats:
+The first CSV row is the header. Short rows use blank cells. Rows with
+more fields than the header stop the command instead of losing data.
+XLSX cells keep CSV text as written, without calculating formulas.
+
+Output formats:
 
 - `.xlsx` — a workbook with a bold header row and column widths fitted
   to the content. `--sheet NAME` names the worksheet.

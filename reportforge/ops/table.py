@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import html
 import io
+from itertools import chain
 from pathlib import Path
 
 from ..errors import ReportForgeError
@@ -15,16 +16,26 @@ from ..util import ensure_not_in_place, read_text
 
 def _read_csv(path: str) -> tuple[list[str], list[list[str]]]:
     text = read_text(path)
+    reader = csv.reader(io.StringIO(text), strict=True)
+    header = None
+    body = []
     try:
-        rows = list(csv.reader(io.StringIO(text)))
+        for row in reader:
+            if not row:
+                continue
+            if header is None:
+                header = row
+                continue
+            if len(row) > len(header):
+                raise ReportForgeError(
+                    f"CSV row ending at line {reader.line_num} has {len(row)} "
+                    f"fields but the header has {len(header)}: {path}"
+                )
+            body.append(row + [""] * (len(header) - len(row)))
     except csv.Error as exc:
-        raise ReportForgeError(f"Invalid CSV in {path}: {exc}") from None
-    rows = [row for row in rows if row]
-    if not rows:
+        raise ReportForgeError(f"Invalid CSV in {path} (line {reader.line_num}): {exc}") from None
+    if header is None:
         raise ReportForgeError(f"CSV file is empty: {path}")
-    header = rows[0]
-    width = len(header)
-    body = [(row + [""] * width)[:width] for row in rows[1:]]
     return header, body
 
 
@@ -39,11 +50,12 @@ def _write_xlsx(
     worksheet = workbook.active
     if sheet:
         worksheet.title = sheet
-    worksheet.append(header)
-    for cell in worksheet[1]:
-        cell.font = Font(bold=True)
-    for row in body:
-        worksheet.append(row)
+    for row_index, row in enumerate(chain((header,), body), start=1):
+        for col_index, value in enumerate(row, start=1):
+            cell = worksheet.cell(row=row_index, column=col_index, value=value)
+            cell.data_type = "s"  # CSV fields are text, not formulas or Excel error values.
+            if row_index == 1:
+                cell.font = Font(bold=True)
     for col_index in range(len(header)):
         values = [header[col_index]] + [row[col_index] for row in body]
         width = max(len(str(value)) for value in values) + 2

@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-18
+
+### Added
+-
+
+### Changed
+-
+
+### Deprecated
+-
+
+### Removed
+-
+
+### Fixed
+- Stop instead of dropping fields from a CSV row.
+- Show a plain error when the output cannot be written.
+
+### Security
+- Refuse output paths that refer to the same file as an input.
+- Keep CSV values as literal text in Excel workbooks.
+
 ## [1.0.0] - 2026-12-17
 
 ### Added

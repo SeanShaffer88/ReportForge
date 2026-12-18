@@ -104,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
             convert.run(args.input, args.output, quiet=args.quiet)
         elif args.command == "info":
             info.run(args.input)
-    except ReportForgeError as exc:
+    except (ReportForgeError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     return 0
